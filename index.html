@@ -8,7 +8,7 @@ button,input,select{font:inherit;color:inherit;background:none;border:0}button{c
 h1{font-size:25px;letter-spacing:-.02em}h2{font-size:14px;color:var(--sub);font-weight:600;margin:30px 0 4px}
 .top{display:flex;align-items:center;gap:8px;min-height:44px}.top h1{flex:1}
 .s{color:var(--sub);font-size:14px}.row{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid var(--line);padding:11px 0}
-.row .t{flex:1;min-height:44px}.row .t small{display:block;color:var(--sub);font-size:13px}
+.row .t{flex:1;min-width:0;min-height:44px;padding:0}.row{flex-wrap:wrap}.mo{width:100%;padding:2px 0 4px}.mo .chip{color:var(--pt);border-color:var(--pt)}.row .t small{display:block;color:var(--sub);font-size:13px}
 .ic{min-width:44px;height:44px;text-align:center;font-size:21px;color:var(--ic)}.ic.on{color:var(--pt)}
 .ask,.chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 4px}.chip{border:1px solid var(--bd);border-radius:22px;padding:8px 14px;min-height:44px;font-size:15px}
 .chips .chip{color:var(--sub)}.chips .done{color:var(--ink);border-color:var(--ink)}.chips .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chips .plus{border-style:dashed;color:var(--pt)}
@@ -49,8 +49,9 @@ let tm;const toast=(x,undo)=>{const z=$('#z');z.replaceChildren(E('span',{},x),B
 const yes=p=>{const n=Math.round((now()-day0(p.at))/DAY);return n>0?n+'일 만에 응답':'오늘 응답'};
 const mark=(p,a,msg)=>{const o={ans:p.ans,on:p.on};p.ans=a;p.on=0;draw();toast(msg,()=>Object.assign(p,o))};
 const sub=(p,name)=>[name?p.w:'',p.ans||md(p.at),name||S.g?'':p.g&&p.g.n].filter(Boolean).join(' · ');
-const row=(p,name)=>E('div',{cls:'row'},E('div',{cls:'t'},p.t,E('small',{},sub(p,name))),
- p.ans?B('되돌리기','lk',()=>{p.ans='';draw()}):[B(p.star?'★':'☆','ic'+(p.star?' on':''),()=>{p.star=!p.star;draw()},p.star?'중요 표시 빼기':'중요 표시'),B('✓','ic',()=>mark(p,yes(p),'응답된 기도로 옮겼어요'),'응답됐어요')]);
+const del=p=>{keep();const i=S.pr.indexOf(p);if(i<0)return;S.pr.splice(i,1);S.sel=null;draw();toast('기도제목을 지웠어요',()=>S.pr.splice(Math.min(i,S.pr.length),0,p))};
+const row=(p,name)=>E('div',{cls:'row'},E('button',{cls:'t','aria-expanded':S.sel==p,on(){keep();S.sel=S.sel==p?null:p;draw()}},p.t,E('small',{},sub(p,name))),
+ p.ans?B('되돌리기','lk',()=>{p.ans='';draw()}):[B(p.star?'★':'☆','ic'+(p.star?' on':''),()=>{p.star=!p.star;draw()},p.star?'중요 표시 빼기':'중요 표시'),B('✓','ic',()=>mark(p,yes(p),'응답된 기도로 옮겼어요'),'응답됐어요')],S.sel==p&&E('div',{cls:'mo'},B('삭제','chip',()=>del(p),'이 기도제목 삭제')));
 const add=(w,g,ph)=>{const i=E('input',{cls:'in',placeholder:ph,'aria-label':ph,enterkeyhint:'done'});
  i.save=()=>{const v=i.value.trim();if(v){S.pr.unshift(P(w,v,{g}));if(g)S.wrote.add(g.n+'/'+w);i.value=''}};
  i.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing&&i.value.trim()){i.save();draw();$('.in').focus()}};return i};
@@ -58,7 +59,7 @@ const plus=(ph,fn)=>{const i=E('input',{cls:'in',placeholder:ph,'aria-label':ph,
 const keep=()=>document.querySelectorAll('.in').forEach(i=>i.save&&i.save());
 const CH='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',cho=c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?CH[Math.floor(k/588)]:c};
 const hit=(n,q)=>n.includes(q)||[...n].map(cho).join('').includes(q),ga=(a,b)=>a.localeCompare(b,'ko');
-const go=(t,o)=>()=>{keep();S.tab=t;S.open=o||null;S.g=null;S.mode='';S.fresh=0;draw();scrollTo(0,0)};
+const go=(t,o)=>()=>{keep();S.tab=t;S.open=o||null;S.g=null;S.mode='';S.fresh=0;S.sel=null;draw();scrollTo(0,0)};
 const find=(ph,list,ent)=>{const box=E('div'),i=E('input',{cls:'in',type:'search',placeholder:ph,'aria-label':ph,enterkeyhint:'done'}),f=()=>box.replaceChildren(...list(i.value.trim()).flat().filter(Boolean));i.oninput=f;i.onkeydown=e=>{const v=i.value.trim();if(e.key!='Enter'||e.isComposing||!v)return;e.preventDefault();if(!/^[ㄱ-ㅎㅏ-ㅣ\s]+$/.test(v))ent(v)};f();return[i,box]};
 const moon=()=>{const dk=R.classList.contains('dark'),tg=B('','ic',()=>{S.dark=R.classList.toggle('dark');draw()},dk?'밝은 화면으로':'어두운 화면으로');tg.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(dk?'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>':'<path d="M20 14.5A8.3 8.3 0 0 1 9.5 4a8.3 8.3 0 1 0 10.5 10.5z"/>')+'</svg>';return tg};
 const dkey=x=>{const d=new Date(x);return[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')},tod=()=>S.log[dkey(Date.now())]||0,len=x=>x<60?Math.floor(x)+'초':(x>=3600?Math.floor(x/3600)+'시간 ':'')+Math.floor(x%3600/60)+'분';
@@ -115,10 +116,10 @@ const V={
  const n=S.open,a=S.pr.filter(p=>p.w==n),b=S.best.filter(x=>x.o==n),d=a.filter(p=>p.ans);
  m.append(B('‹ 이름','lk',go('이름')),E('h1',{},n),E('p',{cls:'s'},G.filter(g=>g.mem.includes(n)&&!g.arch).map(g=>g.n).join(', ')),add(n,null,'기도제목 적기'),...a.filter(p=>!p.ans).map(p=>row(p)));
  if(n!='나')m.append(E('h2',{},n+'의 베스트'),...b.map(x=>E('div',{cls:'row'},x.n)),plus('베스트 이름 추가',v=>S.best.push({n:v,o:n,h:0})));
- if(d.length)m.append(E('h2',{},'지난 기도'),...d.map(p=>row(p)))},
+ if(d.length)m.append(E('h2',{},'지난 기도'),...d.map(p=>row(p)));if(a.length)m.append(E('p',{cls:'s',style:'margin-top:14px'},'기도제목을 누르면 지울 수 있어요.'))},
 베스트(m){const L=S.best.filter(b=>b.o=='나'),box=sorter(L,b=>B(E('span',{cls:'h0 h'+b.h},b.n),'big',()=>{b.h=(b.h+1)%4;draw()}),b=>b.n,a=>S.best=a.concat(S.best.filter(b=>b.o!='나')));
  m.append(E('div',{cls:'top'},E('h1',{},'베스트')),plus('이름 추가',v=>S.best.push({n:v,o:'나',h:0})),box,E('p',{cls:'s',style:'margin-top:14px'},'이름을 누르면 형광펜, 오른쪽을 잡고 끌면 순서가 바뀌어요.'))}};
-function draw(){const m=$('#m');m.replaceChildren();$('#b').replaceChildren();document.body.style.minHeight='';R.classList.toggle('step',!S.pray&&S.tab=='모임'&&!!S.g&&S.mode=='사람추가');R.classList.toggle('pray',!!S.pray);if(S.pray)praying(m);else V[S.tab](m);save();$('#n').replaceChildren(...Object.keys(V).map(k=>B(k,k==S.tab?'on':'',go(k))));
+function draw(){if(S.sl)S.sel=null;const m=$('#m');m.replaceChildren();$('#b').replaceChildren();document.body.style.minHeight='';R.classList.toggle('step',!S.pray&&S.tab=='모임'&&!!S.g&&S.mode=='사람추가');R.classList.toggle('pray',!!S.pray);if(S.pray)praying(m);else V[S.tab](m);save();$('#n').replaceChildren(...Object.keys(V).map(k=>B(k,k==S.tab?'on':'',go(k))));
  const d=S.sl;S.sl=0;if(d){scrollTo(0,0);if(m.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)m.animate([{transform:'translateX('+d*35+'%)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}}
 draw();
 ['input','click','pointerup'].forEach(k=>document.addEventListener(k,()=>setTimeout(save)));
